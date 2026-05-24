@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动化扬尘监测系统安装实训</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+
+  :root {
+    --bg-primary: #0c1929;
+    --bg-secondary: #0f2847;
+    --bg-card: #132e52;
+    --bg-hover: #18355e;
+    --accent-green: #10b981;
+    --accent-green-light: #34d399;
+    --accent-blue: #0ea5e9;
+    --accent-orange: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-teal: #14b8a6;
+    --text-primary: #e0e6f0;
+    --text-secondary: #8899b0;
+    --text-dim: #5a6e85;
+    --border: #1e3d60;
+    --glow-green: 0 0 20px rgba(16, 185, 129, 0.3);
+  }
+
+  body {
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh; width: 100vw;
+    user-select: none;
+  }
+
+  .screen { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+  .screen.active { display: flex; }
+
+  /* ========== Start Screen ========== */
+  #startScreen {
+    flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--bg-primary) 0%, #0a1e36 50%, #0f2847 100%);
+  }
+  .start-bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(16,185,129,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(16,185,129,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { 0% { transform: translate(0,0); } 100% { transform: translate(40px,40px); } }
+  .start-content { position: relative; z-index: 1; text-align: center; max-width: 920px; width: 95%; }
+  .start-icon {
+    width: 120px; height: 120px; margin: 0 auto 20px;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-teal));
+    border-radius: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px;
+    box-shadow: 0 10px 40px rgba(16,185,129,0.25);
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .start-title {
+    font-size: 34px; font-weight: 900; margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-teal));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .start-subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 14px; font-weight: 300; }
+  #startDiagramCanvas {
+    display: block; margin: 0 auto 14px; width: 100%; max-width: 720px; height: auto;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--bg-primary);
+  }
+  .start-parts {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    margin-bottom: 18px; max-width: 780px;
+  }
+  .start-part-tag {
+    background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.15);
+    border-radius: 6px; padding: 4px 10px; font-size: 10px; color: var(--text-secondary);
+  }
+  .start-steps {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px;
+    max-width: 940px; margin: 0 auto 18px; padding: 0 10px;
+  }
+  .start-step-item {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 3px; font-size: 9px; color: var(--text-secondary);
+    text-align: center; transition: all 0.3s;
+  }
+  .start-step-item:hover { border-color: var(--accent-green); color: var(--accent-green); box-shadow: 0 0 16px rgba(16,185,129,0.25); }
+  .start-step-num {
+    display: inline-block; width: 18px; height: 18px; line-height: 18px;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-teal));
+    color: #fff; border-radius: 50%; font-size: 9px; font-weight: 700; margin-bottom: 2px;
+  }
+  .btn-start {
+    padding: 13px 48px; font-size: 18px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-teal));
+    color: #fff; border: none; border-radius: 14px;
+    cursor: pointer; transition: all 0.3s; letter-spacing: 2px;
+  }
+  .btn-start:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(16,185,129,0.4); }
+
+  /* ========== Game Screen ========== */
+  #gameScreen { flex-direction: column; background: var(--bg-primary); }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 20px; background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 10;
+  }
+  .top-bar-left { display: flex; align-items: center; gap: 14px; }
+  .top-bar-title { font-size: 14px; font-weight: 700; color: var(--accent-green); white-space: nowrap; }
+  .top-bar-center { display: flex; align-items: center; gap: 16px; }
+  .stat-item { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+  .stat-icon { font-size: 16px; }
+  .stat-value { font-weight: 700; color: var(--accent-green); }
+  .stat-label { color: var(--text-dim); font-size: 11px; }
+  .top-bar-right { display: flex; align-items: center; gap: 10px; }
+  .progress-bar-container { width: 200px; height: 7px; background: var(--bg-card); border-radius: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-green), var(--accent-teal)); border-radius: 4px; transition: width 0.5s; }
+  .progress-text { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .btn-hint {
+    padding: 5px 12px; font-size: 11px; background: transparent; color: var(--accent-green);
+    border: 1px solid var(--accent-green); border-radius: 6px; cursor: pointer; transition: all 0.3s;
+  }
+  .btn-hint:hover { background: rgba(16,185,129,0.1); }
+  .btn-hint:disabled { opacity: 0.4; cursor: not-allowed; }
+  .game-body { display: flex; flex: 1; overflow: hidden; }
+
+  /* Toolbar */
+  .toolbar {
+    width: 150px; background: var(--bg-secondary); border-right: 1px solid var(--border);
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; flex-shrink: 0;
+  }
+  .toolbar-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; text-align: center; }
+  .tool-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 8px; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px; cursor: grab; transition: all 0.3s; font-size: 12px;
+  }
+  .tool-item:hover { border-color: var(--accent-green); background: var(--bg-hover); box-shadow: 0 0 20px rgba(16,185,129,0.25); }
+  .tool-item:active { cursor: grabbing; }
+  .tool-item.popup-trigger {
+    cursor: pointer !important; border-color: var(--accent-teal) !important;
+    box-shadow: 0 0 12px rgba(20,184,166,0.15) !important;
+    animation: popupPulse 2s ease-in-out infinite;
+  }
+  @keyframes popupPulse { 0%,100% { box-shadow: 0 0 8px rgba(20,184,166,0.1); } 50% { box-shadow: 0 0 20px rgba(20,184,166,0.3); } }
+  .tool-item.used { opacity: 0.3; pointer-events: none; cursor: default; border-color: transparent; }
+  .tool-item.correct-flash { border-color: var(--accent-green); background: rgba(16,185,129,0.1); box-shadow: 0 0 15px rgba(16,185,129,0.3); }
+  .tool-item.wrong-flash { border-color: var(--accent-red); background: rgba(239,68,68,0.1); animation: shake 0.5s; }
+  .tool-emoji { font-size: 20px; flex-shrink: 0; }
+  .tool-name { font-size: 10px; color: var(--text-secondary); line-height: 1.3; }
+
+  /* Canvas */
+  .canvas-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  #gameCanvas { display: block; border-radius: 8px; }
+  .step-info {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(19,46,82,0.95); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 22px; text-align: center; max-width: 520px; width: 90%;
+    backdrop-filter: blur(10px);
+  }
+  .step-info-title { font-size: 14px; font-weight: 700; color: var(--accent-green); margin-bottom: 3px; }
+  .step-info-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+  .hint-panel {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(19,46,82,0.95); border: 1px solid var(--accent-green);
+    border-radius: 10px; padding: 12px 16px; max-width: 280px;
+    font-size: 11px; color: var(--accent-green); line-height: 1.5;
+    display: none; backdrop-filter: blur(10px);
+    box-shadow: 0 0 15px rgba(16,185,129,0.15);
+  }
+  .hint-panel.show { display: block; animation: fadeIn 0.3s; }
+  .hint-panel-title { font-weight: 700; margin-bottom: 3px; font-size: 12px; }
+  .feedback-overlay {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    padding: 16px 32px; border-radius: 14px; font-size: 18px; font-weight: 700;
+    pointer-events: none; opacity: 0; transition: opacity 0.3s; backdrop-filter: blur(10px);
+  }
+  .feedback-overlay.correct { background: rgba(16,185,129,0.15); border: 2px solid var(--accent-green); color: var(--accent-green); box-shadow: 0 0 30px rgba(16,185,129,0.2); }
+  .feedback-overlay.wrong { background: rgba(239,68,68,0.15); border: 2px solid var(--accent-red); color: var(--accent-red); box-shadow: 0 0 30px rgba(239,68,68,0.2); }
+  .feedback-overlay.show { opacity: 1; }
+
+  /* Right Panel */
+  .right-panel {
+    width: 200px; background: var(--bg-secondary); border-left: 1px solid var(--border);
+    padding: 14px; overflow-y: auto; flex-shrink: 0;
+  }
+  .right-panel-title { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; text-align: center; }
+  .step-list-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; margin-bottom: 3px;
+    font-size: 11px; color: var(--text-dim); transition: all 0.3s;
+  }
+  .step-list-item.active { background: rgba(16,185,129,0.1); color: var(--accent-green); font-weight: 700; }
+  .step-list-item.completed { color: var(--accent-green); }
+  .step-list-item.completed .step-list-num { background: var(--accent-green); color: #fff; }
+  .step-list-num { width: 20px; height: 20px; line-height: 20px; text-align: center; background: var(--bg-card); border-radius: 50%; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+  .step-list-item.active .step-list-num { background: var(--accent-green); color: #fff; }
+
+  /* End Popup */
+  .end-popup {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 520px; max-width: 95vw;
+    background: linear-gradient(135deg, rgba(12,25,41,0.97), rgba(15,40,71,0.97));
+    border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(16,185,129,0.1);
+    z-index: 1000; display: none; overflow: hidden; backdrop-filter: blur(16px);
+  }
+  .end-popup.show { display: block; animation: popupIn .4s ease; }
+  @keyframes popupIn { from { opacity: 0; transform: translate(-50%,-50%) scale(0.9); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+  .end-popup-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(16,185,129,0.08); border-bottom: 1px solid var(--border); cursor: move; }
+  .end-popup-title { font-size: 14px; font-weight: 700; color: var(--accent-green); }
+  .end-popup-btns { display: flex; gap: 6px; }
+  .end-popup-btn { width: 28px; height: 28px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s; display: flex; align-items: center; justify-content: center; }
+  .end-popup-btn:hover { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+  .end-popup-body { padding: 28px 24px 24px; text-align: center; }
+  .end-minimized-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 24px; background: linear-gradient(135deg, rgba(12,25,41,0.95), rgba(15,40,71,0.95)); border: 1px solid var(--accent-green); border-radius: 10px; color: var(--accent-green); font-size: 13px; font-weight: 600; cursor: pointer; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.4); animation: fadeIn .3s ease; }
+  .end-minimized-bar:hover { background: rgba(16,185,129,0.12); }
+  #gameScreen.behind-popup { display: flex !important; pointer-events: auto; }
+  .end-icon { font-size: 72px; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+  .end-title { font-size: 32px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, var(--accent-green), var(--accent-teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .end-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; }
+  .end-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .end-stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 16px; text-align: center; }
+  .end-stat-value { font-size: 28px; font-weight: 900; background: linear-gradient(135deg, var(--accent-green), var(--accent-teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .end-stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .end-grade { font-size: 64px; font-weight: 900; margin-bottom: 6px; }
+  .end-grade-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+  .end-stars { font-size: 32px; margin-bottom: 24px; letter-spacing: 6px; }
+  .btn-restart { padding: 12px 44px; font-size: 16px; font-weight: 700; background: linear-gradient(135deg, var(--accent-green), var(--accent-teal)); color: #fff; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s; letter-spacing: 2px; }
+  .btn-restart:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(16,185,129,0.4); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 50%{transform:translateX(5px)} 75%{transform:translateX(-5px)} }
+  .drag-ghost {
+    position: fixed; pointer-events: none; z-index: 1000;
+    padding: 6px 14px; background: rgba(19,46,82,0.95);
+    border: 2px solid var(--accent-green); border-radius: 8px;
+    font-size: 13px; color: var(--accent-green); font-weight: 700;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4); backdrop-filter: blur(10px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* ========== Computer Monitor Popup ========== */
+  .computer-popup {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    display: none; align-items: center; justify-content: center;
+    z-index: 50; pointer-events: all;
+  }
+  .computer-popup.show { display: flex; animation: popupIn .45s cubic-bezier(0.34,1.56,0.64,1); }
+  .monitor-frame { display: flex; flex-direction: column; align-items: center; }
+  .monitor-bezel {
+    position: relative; width: 720px; height: 530px;
+    background: linear-gradient(180deg, #1a1a1a 0%, #2a2a2a 30%, #1f1f1f 100%);
+    border-radius: 10px; padding: 10px 10px 8px 10px;
+    box-shadow: 0 0 0 3px #111, 0 0 0 6px #2a2a2a, 0 8px 40px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,0,0,0.3);
+  }
+  .monitor-brand { text-align: center; color: #555; font-size: 10px; font-weight: 300; letter-spacing: 2px; margin-bottom: 2px; font-family: 'Arial', sans-serif; }
+  .monitor-screen {
+    width: 100%; height: 460px;
+    background: linear-gradient(180deg, #0a0f1e 0%, #0d1a30 50%, #0a0f1e 100%);
+    border-radius: 4px; overflow: hidden;
+    box-shadow: inset 0 0 30px rgba(16,185,129,0.05); position: relative;
+  }
+  .monitor-led { position: absolute; bottom: 12px; right: 18px; width: 5px; height: 5px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; animation: ledPulse 2s ease-in-out infinite; }
+  .monitor-controls { position: absolute; top: -8px; right: 12px; display: flex; gap: 5px; z-index: 5; }
+  .monitor-btn {
+    width: 22px; height: 22px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px; color: #aaa; font-size: 12px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s; line-height: 1;
+  }
+  .monitor-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .monitor-stand { display: flex; flex-direction: column; align-items: center; margin-top: -2px; }
+  .monitor-neck { width: 32px; height: 22px; background: linear-gradient(180deg, #333, #444, #333); border-radius: 3px 3px 0 0; }
+  .monitor-base { width: 200px; height: 16px; background: linear-gradient(180deg, #2a2a2a, #1a1a1a); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+
+  /* Monitor popup internals */
+  .screen-dash { display: flex; flex-direction: column; height: 100%; padding: 10px 16px 8px; box-sizing: border-box; }
+  .win-titlebar { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid rgba(16,185,129,0.1); }
+  .win-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .win-dot.r { background: #ef4444; }
+  .win-dot.y { background: #f59e0b; }
+  .win-dot.g { background: #22c55e; }
+  .win-title { font-size: 11px; color: var(--text-secondary); font-weight: 400; }
+  .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .device-id { font-size: 10px; color: var(--accent-green); font-weight: 700; font-family: monospace; letter-spacing: 1px; }
+  .status-badge { font-size: 10px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; animation: ledPulse 2s ease-in-out infinite; }
+  .platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .platform-card { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.12); border-radius: 8px; padding: 8px 10px; text-align: center; }
+  .platform-card.active { border-color: rgba(16,185,129,0.3); }
+  .platform-ch { font-size: 9px; color: var(--text-dim); margin-bottom: 3px; }
+  .platform-val { font-size: 20px; font-weight: 900; color: var(--accent-green-light); margin-bottom: 2px; }
+  .platform-trend { font-size: 9px; margin-bottom: 2px; }
+  .platform-trend.up { color: var(--accent-red); }
+  .platform-trend.down { color: var(--accent-green); }
+  .platform-trend.stable { color: var(--text-dim); }
+  .platform-sub { display: flex; justify-content: space-between; font-size: 8px; color: var(--text-dim); }
+  .config-card { background: rgba(16,185,129,0.04); border: 1px solid rgba(16,185,129,0.1); border-radius: 8px; }
+  .config-label { font-size: 9px; color: var(--text-dim); margin-bottom: 2px; }
+  .config-value { font-size: 16px; font-weight: 700; color: var(--accent-green-light); }
+  .config-sub { font-size: 8px; color: var(--text-dim); margin-top: 2px; }
+  .chart-area { flex: 1; min-height: 80px; position: relative; }
+  .platform-footer { display: flex; justify-content: center; gap: 12px; color: var(--text-dim); flex-wrap: wrap; }
+  .popup-action-btn {
+    background: linear-gradient(135deg, var(--accent-green), var(--accent-teal));
+    color: #fff; border: none; border-radius: 8px; cursor: pointer;
+    font-weight: 700; transition: all 0.3s; letter-spacing: 1px;
+  }
+  .popup-action-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(16,185,129,0.3); }
+
+  .readings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .reading-card { background: rgba(16,185,129,0.04); border: 1px solid rgba(16,185,129,0.1); border-radius: 6px; }
+  .reading-ch { font-size: 8px; color: var(--text-dim); margin-bottom: 1px; }
+  .reading-val { font-size: 13px; font-weight: 700; color: var(--accent-green-light); }
+  .reading-change { font-size: 8px; }
+  .reading-change.stable { color: var(--accent-green); }
+
+  .calib-status { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15); border-radius: 8px; text-align: center; }
+  .calib-label { font-size: 9px; color: var(--text-dim); }
+  .calib-val { font-size: 20px; font-weight: 900; color: var(--accent-green-light); font-family: monospace; }
+  .calib-time { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+
+  .btn-skip {
+    padding: 3px 10px; font-size: 9px; background: rgba(245,158,11,0.15);
+    color: var(--accent-orange); border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 4px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-skip:hover { background: rgba(245,158,11,0.25); }
+
+  .computer-minimized-bar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    padding: 8px 20px; background: linear-gradient(135deg, rgba(12,25,41,0.95), rgba(15,40,71,0.95));
+    border: 1px solid var(--accent-teal); border-radius: 8px;
+    color: var(--accent-teal); font-size: 12px; font-weight: 600;
+    cursor: pointer; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    display: none; animation: fadeIn .3s ease;
+    white-space: nowrap;
+  }
+  .computer-minimized-bar:hover { background: rgba(20,184,166,0.12); }
+
+  /* Rose chart for wind direction */
+  .wind-rose-container { position: relative; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<!-- ========== Start Screen ========== -->
+<div class="screen active" id="startScreen">
+  <div class="start-bg-grid"></div>
+  <div class="start-content">
+    <div class="start-icon">🌫️</div>
+    <div class="start-title">自动化扬尘监测系统安装实训</div>
+    <div class="start-subtitle">PM2.5 · PM10 · 噪声 · 温湿度 · 风速风向 · 环保监测标准安装流程</div>
+    <canvas id="startDiagramCanvas" width="720" height="340"></canvas>
+    <div class="start-parts" id="startParts"></div>
+    <div class="start-steps" id="startStepsList"></div>
+    <button class="btn-start" onclick="startGame()">开 始 实 训</button>
+  </div>
+</div>
+
+<!-- ========== Game Screen ========== -->
+<div class="screen" id="gameScreen">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="top-bar-title">🌫️ 扬尘监测系统安装实训</div>
+    </div>
+    <div class="top-bar-center">
+      <div class="stat-item"><span class="stat-icon">🏆</span><span class="stat-value" id="scoreDisplay">0</span></div>
+      <div class="stat-item"><span class="stat-icon">⏱️</span><span class="stat-value" id="timerDisplay">00:00</span></div>
+      <div class="progress-bar-container"><div class="progress-bar-fill" id="progressBar"></div></div>
+      <span class="progress-text" id="progressText">0/8</span>
+    </div>
+    <div class="top-bar-right">
+      <button class="btn-hint" id="hintBtn" onclick="showHint()">💡 提示（-10分）</button>
+    </div>
+  </div>
+  <div class="game-body">
+    <div class="toolbar" id="toolbar">
+      <div class="toolbar-title">安装工具</div>
+    </div>
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="gameCanvas"></canvas>
+      <div class="step-info">
+        <div class="step-info-title" id="stepInfoTitle">步骤 1：配件清单</div>
+        <div class="step-info-desc" id="stepInfoDesc">拖拽配件清单到右侧区域开始实训</div>
+      </div>
+      <div class="hint-panel" id="hintPanel">
+        <div class="hint-panel-title">💡 操作提示</div>
+        <div id="hintText"></div>
+      </div>
+      <div class="feedback-overlay" id="feedbackOverlay"></div>
+      <!-- Computer Popup -->
+      <div class="computer-popup" id="computerPopup">
+        <div class="monitor-frame">
+          <div class="monitor-bezel">
+            <div class="monitor-brand">DUSTMONITOR PRO</div>
+            <div class="monitor-controls">
+              <div class="monitor-btn minimize" onclick="minimizeComputerPopup()">─</div>
+              <div class="monitor-btn close" onclick="hideComputerPopup()">×</div>
+            </div>
+            <div class="monitor-screen" id="monitorScreen"></div>
+            <div class="monitor-led"></div>
+          </div>
+          <div class="monitor-stand">
+            <div class="monitor-neck"></div>
+            <div class="monitor-base"></div>
+          </div>
+        </div>
+      </div>
+      <div class="computer-minimized-bar" id="computerMinimizedBar" onclick="restoreComputerPopup()">💻 供电监控后台运行中… 点击恢复</div>
+    </div>
+    <div class="right-panel">
+      <div class="right-panel-title">安装步骤</div>
+      <div id="stepList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== End Popup ========== -->
+<div class="end-popup" id="endPopup">
+  <div class="end-popup-titlebar">
+    <div class="end-popup-title">🏆 实训成绩</div>
+    <div class="end-popup-btns">
+      <div class="end-popup-btn" onclick="minimizeEndPopup()">─</div>
+      <div class="end-popup-btn" onclick="closeEndPopup()">×</div>
+    </div>
+  </div>
+  <div class="end-popup-body" id="endPopupBody"></div>
+</div>
+<div class="end-minimized-bar" id="endMinimizedBar" onclick="restoreEndPopup()">🏆 实训成绩 — 点击查看</div>
+
+<script>
+// ============================
+// STEPS DEFINITION
+// ============================
+const STEPS = [
+  {
+    id: '步骤1',
+    title: '配件清单',
+    desc: '确认所有配件齐全：扬尘监测主机、立杆、各类传感器、太阳能供电、4G模块、防水箱、接地件、抱箍、PE穿线管',
+    hint: '💡 提示：将「配件清单」拖到立杆安装位置区域。标配包含：风速风向仪、PM采样头、噪声传感器、温湿度传感器、主机、太阳能板、防水箱。',
+    tool: { emoji: '📋', name: '配件清单' },
+    score: 60,
+  },
+  {
+    id: '步骤2',
+    title: '安装选址',
+    desc: '选择工地开阔处、围挡上方或边坡顶部，无遮挡、无高大扬尘遮挡；避开高压电、强震动、强电磁干扰；采样口离地高度约3.5m',
+    hint: '💡 提示：将「选址标记」拖到合适位置。环保标准高度3.5m，避开高压线和强干扰源。',
+    tool: { emoji: '📍', name: '选址标记' },
+    score: 80,
+  },
+  {
+    id: '步骤3',
+    title: '立杆固定',
+    desc: '浇筑混凝土基础，安装3.5m监测立杆，垂直牢固；立杆做好防雷接地，接地极埋深≥1.5m',
+    hint: '💡 提示：将「立杆+基础」拖到混凝土基础上。立杆必须垂直，接地极埋深≥1.5m，防雷接地电阻<10Ω。',
+    tool: { emoji: '🏗️', name: '立杆+基础' },
+    score: 100,
+  },
+  {
+    id: '步骤4',
+    title: '安装传感器（从上到下）',
+    desc: '顶部：风速风向仪，水平安装，指北针对准正北；中部：扬尘采样头、噪声传感器，采样口水平朝外；下方：温湿度传感器，避开太阳直晒',
+    hint: '💡 提示：将「传感器套装」拖到立杆对应高度位置。顺序必须正确：风速风向在最顶部，采样头和噪声在中间，温湿度在下方。',
+    tool: { emoji: '📡', name: '传感器套装' },
+    score: 130,
+  },
+  {
+    id: '步骤5',
+    title: '主机与防水箱安装',
+    desc: '防水箱固定在立杆中下部，内置扬尘主机、4G模块、供电模块；所有传感器线缆接入主机，接线牢固',
+    hint: '💡 提示：将「防水箱+主机」拖到立杆中下部（约1.5m高度）。确保所有传感器线缆正确接入主机对应接口。',
+    tool: { emoji: '📦', name: '防水箱+主机' },
+    score: 100,
+  },
+  {
+    id: '步骤6',
+    title: '布线与防水',
+    desc: '线缆穿PE管，沿立杆走线，无拉扯；所有接头防水密封，采样头防雨水倒灌；防尘滤网安装到位',
+    hint: '💡 提示：将「PE穿线管+密封」拖到立杆走线位置。所有接头用防水胶带密封，PE管两端用防水接头固定。',
+    tool: { emoji: '🔗', name: 'PE穿线管+密封' },
+    score: 110,
+  },
+  {
+    id: '步骤7',
+    title: '供电系统',
+    desc: '太阳能板朝南安装，倾角45°；接入蓄电池、控制器，低功耗定时上传；可与GNSS、倾角等监测系统共用一套供电与平台',
+    hint: '💡 提示：点击打开供电监控界面，查看太阳能充电状态、蓄电池电压和健康度。确保朝南45°安装以获得最佳充电效率。',
+    tool: { emoji: '⚡', name: '太阳能+电池' },
+    score: 110,
+  },
+  {
+    id: '步骤8',
+    title: '调试校准',
+    desc: '通电自检，查看PM2.5、PM10、噪声、温湿度、风速风向数据；绑定监测平台，设置超标报警（扬尘超标、噪声超标）；联动喷淋系统可自动喷淋降尘',
+    hint: '💡 提示：点击打开调试校准界面，查看实时监测数据，设置PM2.5/PM10超标阈值和噪声告警阈值。',
+    tool: { emoji: '🎯', name: '平台绑定+校准' },
+    score: 130,
+  },
+];
+
+// ============================
+// GAME STATE
+// ============================
+let gameState = null;
+let groundDots = [];
+let animFrame = null;
+let popupChartAnim = null;
+let calibInterval = null;
+
+// DOM refs
+const startScreen    = document.getElementById('startScreen');
+const gameScreen    = document.getElementById('gameScreen');
+const canvas        = document.getElementById('gameCanvas');
+const ctx           = canvas.getContext('2d');
+const toolbar       = document.getElementById('toolbar');
+const stepList      = document.getElementById('stepList');
+const scoreDisplay  = document.getElementById('scoreDisplay');
+const timerDisplay  = document.getElementById('timerDisplay');
+const progressBar   = document.getElementById('progressBar');
+const progressText  = document.getElementById('progressText');
+const hintBtn       = document.getElementById('hintBtn');
+const hintPanel     = document.getElementById('hintPanel');
+const hintText      = document.getElementById('hintText');
+const feedbackOverlay = document.getElementById('feedbackOverlay');
+const computerPopup = document.getElementById('computerPopup');
+const monitorScreen = document.getElementById('monitorScreen');
+const canvasArea    = document.getElementById('canvasArea');
+
+// ============================
+// SCENE GEOMETRY (3.5m pole)
+// ============================
+function getScene() {
+  const cw = canvas.width, ch = canvas.height;
+  const cx = cw / 2;
+
+  // Ground
+  const groundY = ch * 0.72;
+
+  // Concrete foundation
+  const foundW = 100, foundH = 18;
+  const foundX = cx - foundW / 2, foundY = groundY - foundH;
+
+  // Pole (3.5m total, ~280px on canvas)
+  const poleH = Math.min(ch * 0.55, 320);
+  const poleW = 12;
+  const poleX = cx - poleW / 2;
+  const poleBottomY = groundY;
+  const poleTopY = groundY - poleH;
+
+  // Sensor positions (from top to bottom)
+  const sensorTopY    = poleTopY + 20;   // Wind speed/direction (top)
+  const sensorMidY    = poleTopY + poleH * 0.35;  // PM sampler + noise
+  const sensorBoxY    = poleTopY + poleH * 0.55;  // Waterproof box (host)
+  const sensorTempY   = poleTopY + poleH * 0.7;   // Temp/humidity
+
+  // Solar panel on pole (above box)
+  const solarX = poleX + poleW + 25;
+  const solarY = sensorBoxY - 30;
+
+  // Grounding rod
+  const groundRodX = foundX - 30;
+  const groundRodY = groundY;
+
+  return {
+    cw, ch, cx, groundY,
+    foundX, foundW, foundH, foundY,
+    poleX, poleW, poleH, poleTopY, poleBottomY,
+    sensorTopY, sensorMidY, sensorBoxY, sensorTempY,
+    solarX, solarY,
+    groundRodX, groundRodY,
+  };
+}
+
+// ============================
+// DRAW START SCREEN DIAGRAM
+// ============================
+(function drawStartDiagram() {
+  const c = document.getElementById('startDiagramCanvas');
+  const x = c.getContext('2d');
+  const cw = c.width, ch = c.height;
+
+  // Background
+  const bg = x.createLinearGradient(0,0,0,ch);
+  bg.addColorStop(0,'#0a1e36'); bg.addColorStop(0.6,'#0c1929'); bg.addColorStop(1,'#0f2847');
+  x.fillStyle = bg; x.fillRect(0,0,cw,ch);
+
+  // Grid
+  x.strokeStyle = 'rgba(16,185,129,0.04)'; x.lineWidth = 1;
+  for (let gx = 0; gx < cw; gx += 40) { x.beginPath(); x.moveTo(gx,0); x.lineTo(gx,ch); x.stroke(); }
+  for (let gy = 0; gy < ch; gy += 40) { x.beginPath(); x.moveTo(0,gy); x.lineTo(cw,gy); x.stroke(); }
+
+  // Sky
+  const sky = x.createLinearGradient(0,0,0,ch*0.65);
+  sky.addColorStop(0,'#1a2a50'); sky.addColorStop(1,'#2a4a3a');
+  x.fillStyle = sky; x.fillRect(0,0,cw,ch*0.65);
+
+  // Ground
+  const gnd = x.createLinearGradient(0,ch*0.65,0,ch);
+  gnd.addColorStop(0,'#4a5a3a'); gnd.addColorStop(1,'#3a4a2a');
+  x.fillStyle = gnd; x.fillRect(0,ch*0.65,cw,ch-ch*0.65);
+  x.strokeStyle = '#6a8a5a'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(0,ch*0.65); x.lineTo(cw,ch*0.65); x.stroke();
+
+  // Concrete foundation
+  const fW = 90, fH = 16, fX = cw/2 - fW/2, fY = ch*0.65 - fH;
+  x.fillStyle = '#7a7a6a'; x.fillRect(fX,fY,fW,fH);
+  x.strokeStyle = '#9a9a8a'; x.lineWidth = 1; x.strokeRect(fX,fY,fW,fH);
+
+  // Pole
+  const pW = 10, pH = ch*0.48, pX = cw/2 - pW/2, pY = fY - pH;
+  const pGrad = x.createLinearGradient(pX,0,pX+pW,0);
+  pGrad.addColorStop(0,'#555'); pGrad.addColorStop(0.5,'#888'); pGrad.addColorStop(1,'#555');
+  x.fillStyle = pGrad; x.fillRect(pX,pY,pW,pH);
+  x.strokeStyle = '#aaa'; x.lineWidth = 0.5; x.strokeRect(pX,pY,pW,pH);
+
+  // Wind sensor (top)
+  const wY = pY + 25;
+  x.fillStyle = '#d1d5db'; x.fillRect(pX-6, wY, pW+12, 14);
+  x.strokeStyle = '#9ca3af'; x.lineWidth = 1; x.strokeRect(pX-6, wY, pW+12, 14);
+  // Wind cups
+  [pX+pW/2-8, pX+pW/2, pX+pW/2+8].forEach(cx2 => {
+    x.beginPath(); x.arc(cx2, wY+7, 4, 0, Math.PI*2); x.fillStyle = '#6b7280'; x.fill(); x.stroke();
+  });
+  // North arrow
+  x.strokeStyle = '#ef4444'; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(pX+pW/2, wY-8); x.lineTo(pX+pW/2, wY); x.stroke();
+  x.fillStyle = '#ef4444'; x.font = '7px sans-serif'; x.fillText('N', pX+pW/2+3, wY-6);
+
+  // PM sampler (mid)
+  const pmY = pY + pH*0.32;
+  x.fillStyle = '#1e3a5f'; x.fillRect(pX-8, pmY, pW+16, 18);
+  x.strokeStyle = '#0ea5e9'; x.lineWidth = 1; x.strokeRect(pX-8, pmY, pW+16, 18);
+  x.fillStyle = '#0ea5e9'; x.font = '7px sans-serif'; x.textAlign = 'center';
+  x.fillText('PM2.5/10', pX+pW/2, pmY+12);
+
+  // Noise sensor (same level as PM)
+  const nY = pmY + 22;
+  x.fillStyle = '#374151'; x.beginPath(); x.arc(pX+pW/2, nY+5, 6, 0, Math.PI*2); x.fill(); x.strokeStyle = '#6b7280'; x.lineWidth = 0.5; x.stroke();
+  x.fillStyle = '#f59e0b'; x.font = '8px sans-serif'; x.fillText('🔊', pX+pW/2+8, nY+8);
+
+  // Waterproof box (lower mid)
+  const bY = pY + pH*0.55, bW = 36, bX = pX - bW/2 + pW/2;
+  x.fillStyle = '#4a6a8a'; x.fillRect(bX, bY, bW, 32);
+  x.strokeStyle = '#0ea5e9'; x.lineWidth = 1; x.strokeRect(bX, bY, bW, 32);
+  x.fillStyle = '#0ea5e9'; x.font = 'bold 7px "Noto Sans SC"'; x.textAlign = 'center';
+  x.fillText('主机', bX+bW/2, bY+14);
+  x.fillText('4G', bX+bW/2, bY+26);
+
+  // Temp/Humidity sensor (below box)
+  const thY = pY + pH*0.72;
+  x.fillStyle = '#f0f0f0'; x.fillRect(pX-6, thY, pW+12, 12);
+  x.strokeStyle = '#9ca3af'; x.lineWidth = 0.5; x.strokeRect(pX-6, thY, pW+12, 12);
+  x.fillStyle = '#ef4444'; x.font = '8px sans-serif'; x.textAlign = 'center';
+  x.fillText('🌡️💧', pX+pW/2, thY+9);
+
+  // Solar panel (right side, above box)
+  const svX = pX + pW + 12, svY = bY - 22;
+  x.fillStyle = '#1e3a5f'; x.fillRect(svX, svY, 30, 16);
+  x.strokeStyle = '#f59e0b'; x.lineWidth = 1; x.strokeRect(svX, svY, 30, 16);
+  x.fillStyle = '#f59e0b'; x.font = '9px sans-serif'; x.fillText('☀️', svX+15, svY-3);
+  // Solar cable to box
+  x.strokeStyle = '#f59e0b'; x.lineWidth = 1; x.setLineDash([3,2]);
+  x.beginPath(); x.moveTo(svX, svY+16); x.lineTo(svX, bY+32); x.lineTo(bX+bW, bY+16); x.stroke();
+  x.setLineDash([]);
+
+  // Grounding rod
+  x.strokeStyle = '#d1d5db'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(fX-25, ch*0.65); x.lineTo(fX-25, ch*0.65+20); x.stroke();
+  x.fillStyle = '#d1d5db'; x.font = '8px sans-serif'; x.fillText('⚡接地', fX-40, ch*0.65+32);
+
+  // PE conduit along pole
+  x.strokeStyle = 'rgba(245,158,11,0.4)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(pX+pW+2, pY+20); x.lineTo(pX+pW+2, bY+32); x.stroke();
+
+  // Height annotation
+  x.strokeStyle = 'rgba(16,185,129,0.5)'; x.lineWidth = 1; x.setLineDash([4,3]);
+  x.beginPath(); x.moveTo(cw*0.82, pY); x.lineTo(cw*0.82, ch*0.65); x.stroke();
+  x.setLineDash([]);
+  x.fillStyle = 'rgba(16,185,129,0.8)'; x.font = '9px "Noto Sans SC"'; x.textAlign = 'center';
+  x.fillText('采样高度', cw*0.82+15, (pY+ch*0.65)/2);
+  x.fillText('3.5m', cw*0.82+15, (pY+ch*0.65)/2+12);
+
+  // Title
+  x.fillStyle = 'rgba(16,185,129,0.1)';
+  roundRect(x, cw/2-200, 6, 400, 28, 6); x.fill();
+  x.strokeStyle = 'rgba(16,185,129,0.3)'; x.lineWidth = 1;
+  roundRect(x, cw/2-200, 6, 400, 28, 6); x.stroke();
+  x.fillStyle = '#10b981'; x.font = 'bold 11px "Noto Sans SC"'; x.textAlign = 'center';
+  x.fillText('🌫️ 扬尘监测系统：3.5m立杆 + 多传感器 + 太阳能供电', cw/2, 25);
+})();
+
+// ============================
+// INIT START SCREEN
+// ============================
+(function initStartScreen() {
+  // Parts tags
+  const parts = [
+    '扬尘监测主机', '立杆3.5m', '风速风向传感器', '噪声传感器',
+    '温湿度传感器', 'PM2.5/PM10采样头', '太阳能供电', '4G模块',
+    '防水箱', '接地件', '抱箍', 'PE穿线管'
+  ];
+  const partsContainer = document.getElementById('startParts');
+  parts.forEach(p => {
+    const tag = document.createElement('span');
+    tag.className = 'start-part-tag';
+    tag.textContent = p;
+    partsContainer.appendChild(tag);
+  });
+
+  // Step list
+  const list = document.getElementById('startStepsList');
+  STEPS.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'start-step-item';
+    div.innerHTML = `<div class="start-step-num">${i+1}</div><br>${s.title}`;
+    list.appendChild(div);
+  });
+})();
+
+// ============================
+// SCREEN MANAGEMENT
+// ============================
+function showScreen(screen) {
+  [startScreen, gameScreen].forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+}
+
+function startGame() {
+  gameState = { currentStep: 0, score: 0, totalAttempts: 0, correctAttempts: 0, startTime: Date.now(), timerInterval: null, elapsedSeconds: 0, hintsUsed: 0, completed: false };
+  groundDots = [];
+  showScreen(gameScreen);
+  resizeCanvas();
+  buildToolbar(); buildStepList(); updateUI();
+  startTimer(); startAnimation();
+}
+
+function restartGame() {
+  stopTimer();
+  if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+  if (popupChartAnim) { cancelAnimationFrame(popupChartAnim); popupChartAnim = null; }
+  if (calibInterval) { clearInterval(calibInterval); calibInterval = null; }
+  touchDragStep = null; dragData = null;
+  hintPanel.classList.remove('show'); hideComputerPopup();
+  document.getElementById('computerMinimizedBar').classList.remove('show');
+  showScreen(startScreen);
+}
+
+function startTimer() {
+  clearInterval(gameState.timerInterval);
+  gameState.startTime = Date.now();
+  gameState.timerInterval = setInterval(() => {
+    gameState.elapsedSeconds = Math.floor((Date.now() - gameState.startTime) / 1000);
+    timerDisplay.textContent = String(Math.floor(gameState.elapsedSeconds / 60)).padStart(2,'0') + ':' + String(gameState.elapsedSeconds % 60).padStart(2,'0');
+  }, 500);
+}
+function stopTimer() { clearInterval(gameState.timerInterval); }
+
+function resizeCanvas() {
+  const w = canvasArea.clientWidth - 40;
+  const h = canvasArea.clientHeight - 120;
+  canvas.width = Math.max(680, w);
+  canvas.height = Math.max(480, h);
+  canvas.style.width = canvas.width + 'px';
+  canvas.style.height = canvas.height + 'px';
+  groundDots = [];
+}
+
+window.addEventListener('resize', () => {
+  if (gameScreen.classList.contains('active') && !gameState?.completed) { resizeCanvas(); drawScene(); }
+});
+
+// ============================
+// TOOLBAR & STEP LIST
+// ============================
+function buildToolbar() {
+  toolbar.querySelectorAll('.tool-item').forEach(i => i.remove());
+  STEPS.forEach((step, idx) => {
+    const div = document.createElement('div');
+    div.className = 'tool-item';
+    div.dataset.stepIndex = idx;
+    const isPopupStep = (idx === 6 || idx === 7);
+    if (idx < gameState.currentStep) div.classList.add('used');
+    if (isPopupStep && idx === gameState.currentStep) div.classList.add('popup-trigger');
+    div.innerHTML = `<span class="tool-emoji">${step.tool.emoji}</span><span class="tool-name">${step.tool.name}</span>`;
+    if (isPopupStep && idx === gameState.currentStep) {
+      div.setAttribute('draggable', 'false');
+      div.style.cursor = 'pointer';
+      div.addEventListener('click', () => showComputerPopup(idx));
+    } else {
+      div.setAttribute('draggable', idx === gameState.currentStep ? 'true' : 'false');
+      if (idx !== gameState.currentStep) div.style.opacity = idx < gameState.currentStep ? '0.3' : '0.5';
+      div.addEventListener('dragstart', onDragStart);
+      div.addEventListener('dragend', onDragEnd);
+    }
+    toolbar.appendChild(div);
+  });
+}
+
+function buildStepList() {
+  stepList.innerHTML = '';
+  STEPS.forEach((step, idx) => {
+    const div = document.createElement('div');
+    div.className = 'step-list-item';
+    if (idx < gameState.currentStep) div.classList.add('completed');
+    if (idx === gameState.currentStep) div.classList.add('active');
+    div.innerHTML = `<span class="step-list-num">${idx+1}</span><span>${step.title}</span>`;
+    stepList.appendChild(div);
+  });
+}
+
+function updateUI() {
+  const step = STEPS[gameState.currentStep];
+  scoreDisplay.textContent = gameState.score;
+  const completed = gameState.currentStep, total = STEPS.length;
+  progressBar.style.width = (completed / total * 100) + '%';
+  progressText.textContent = `${completed}/${total}`;
+  if (step) {
+    document.getElementById('stepInfoTitle').textContent = `${step.id}：${step.title}`;
+    document.getElementById('stepInfoDesc').textContent = step.desc;
+  } else if (gameState.completed) {
+    document.getElementById('stepInfoTitle').textContent = '安装完成！';
+    document.getElementById('stepInfoDesc').textContent = '所有步骤已完成，系统正常运行中…';
+  }
+  hintBtn.disabled = gameState.completed;
+  hintPanel.classList.remove('show');
+
+  const isPopupStep = (gameState.currentStep === 6 || gameState.currentStep === 7);
+  if (isPopupStep && !computerPopup.classList.contains('show') && !document.getElementById('computerMinimizedBar').classList.contains('show')) {
+    setTimeout(() => showComputerPopup(gameState.currentStep), 500);
+  }
+}
+
+function showHint() {
+  if (gameState.completed) return;
+  const step = STEPS[gameState.currentStep];
+  if (!step) return;
+  gameState.hintsUsed++;
+  hintText.textContent = step.hint;
+  hintPanel.classList.add('show');
+  setTimeout(() => hintPanel.classList.remove('show'), 6000);
+}
+
+function showFeedback(correct) {
+  feedbackOverlay.className = 'feedback-overlay ' + (correct ? 'correct' : 'wrong');
+  feedbackOverlay.textContent = correct ? '✓ 操作正确！' : '✗ 操作错误，请重试';
+  feedbackOverlay.classList.add('show');
+  setTimeout(() => feedbackOverlay.classList.remove('show'), 1200);
+}
+
+// ============================
+// COMPUTER POPUP (Steps 7 & 8)
+// ============================
+function showComputerPopup(stepIndex) {
+  const step = STEPS[stepIndex];
+  if (!step) return;
+  let html = '';
+
+  if (stepIndex === 6) {
+    // Step 7: Power supply monitoring
+    html = `
+      <div class="screen-dash" style="padding:8px 14px">
+        <div class="win-titlebar" style="padding-bottom:5px;margin-bottom:7px">
+          <div class="win-title" style="font-size:10px"><span class="win-dot r"></span><span class="win-dot y"></span><span class="win-dot g"></span>&nbsp;扬尘监测平台 — 供电系统监控</div>
+        </div>
+        <div class="dash-header" style="margin-bottom:4px">
+          <span class="device-id" style="font-size:9px">DUST-2026-0088</span>
+          <span class="status-badge" style="font-size:9px"><span class="status-dot"></span>供电正常 · 太阳能充电中</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:7px">
+          <div class="config-card" style="padding:6px 8px;text-align:center">
+            <div class="config-label">太阳能电压</div>
+            <div class="config-value" style="font-size:17px;color:#f59e0b" id="solarVolt">18.4 V</div>
+            <div class="config-sub">充电电流 2.8A</div>
+          </div>
+          <div class="config-card" style="padding:6px 8px;text-align:center">
+            <div class="config-label">蓄电池电压</div>
+            <div class="config-value" style="font-size:17px;color:#10b981" id="battVolt">12.8 V</div>
+            <div class="config-sub">电量 87% · 健康度良好</div>
+          </div>
+          <div class="config-card" style="padding:6px 8px;text-align:center">
+            <div class="config-label">功耗模式</div>
+            <div class="config-value" style="font-size:15px;color:#0ea5e9">低功耗休眠</div>
+            <div class="config-sub">上传间隔 30min</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+          <div class="config-card" style="padding:6px 10px">
+            <div class="config-label">太阳能板朝向</div>
+            <div class="config-value" style="font-size:14px">朝南 · 倾角45°</div>
+            <div class="config-sub">最佳倾角 · 充电效率92%</div>
+          </div>
+          <div class="config-card" style="padding:6px 10px">
+            <div class="config-label">平台共享</div>
+            <div class="config-value" style="font-size:13px;color:#34d399">已共享供电</div>
+            <div class="config-sub">GNSS+倾角监测共用</div>
+          </div>
+        </div>
+        <div class="chart-area" style="min-height:80px;flex:1"><canvas id="popupChartCanvas" style="width:100%;height:100%"></canvas></div>
+        <div class="platform-footer" style="margin-top:4px;gap:8px;font-size:8px">
+          <span>☀️ 太阳能: 正常充电</span><span>🔋 蓄电池: 12.8V 87%</span><span>📡 4G: -68 dBm</span><span>⚡ 功耗: 0.8W (休眠)</span>
+        </div>
+        <button class="popup-action-btn" style="margin-top:8px;padding:8px 32px;font-size:13px" onclick="completeComputerStep()">✓ 供电系统正常 · 确认</button>
+      </div>`;
+  } else if (stepIndex === 7) {
+    // Step 8: Debug & calibration dashboard
+    html = `
+      <div class="screen-dash" style="padding:8px 14px">
+        <div class="win-titlebar" style="padding-bottom:5px;margin-bottom:7px">
+          <div class="win-title" style="font-size:10px"><span class="win-dot r"></span><span class="win-dot y"></span><span class="win-dot g"></span>&nbsp;扬尘监测平台 v2.0 — 调试校准与数据查看</div>
+        </div>
+        <div class="dash-header" style="margin-bottom:4px">
+          <span class="device-id" style="font-size:9px">DUST-2026-0088</span>
+          <span class="status-badge" style="font-size:9px"><span class="status-dot"></span>在线 · 5通道</span>
+          <button class="btn-skip" onclick="skipCalibration()" title="跳过静置等待，直接完成校准">⚡ 跳过等待</button>
+        </div>
+        <div class="platform-grid" style="gap:6px;margin-bottom:6px">
+          <div class="platform-card active" style="padding:6px 8px">
+            <div class="platform-ch">PM2.5</div>
+            <div class="platform-val" id="platPM25" style="font-size:17px">35 μg/m³</div>
+            <div class="platform-trend up">↑ 优良</div>
+            <div class="platform-sub"><span>正常</span><span">阈值: 75</span></div>
+          </div>
+          <div class="platform-card active" style="padding:6px 8px">
+            <div class="platform-ch">PM10</div>
+            <div class="platform-val" id="platPM10" style="font-size:17px">68 μg/m³</div>
+            <div class="platform-trend stable">→ 稳定</div>
+            <div class="platform-sub"><span>正常</span><span>阈值: 150</span></div>
+          </div>
+          <div class="platform-card active" style="padding:6px 8px">
+            <div class="platform-ch">噪声 dB(A)</div>
+            <div class="platform-val" id="platNoise" style="font-size:17px">54.2 dB</div>
+            <div class="platform-trend stable">→ 达标</div>
+            <div class="platform-sub"><span>正常</span><span>阈值: 70</span></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px">
+          <div class="config-card" style="padding:5px 8px;text-align:center">
+            <div class="config-label">温度</div>
+            <div class="config-value" style="font-size:14px;color:#ef4444" id="platTemp">26.8°C</div>
+          </div>
+          <div class="config-card" style="padding:5px 8px;text-align:center">
+            <div class="config-label">湿度</div>
+            <div class="config-value" style="font-size:14px;color:#0ea5e9" id="platHum">62.5% RH</div>
+          </div>
+          <div class="config-card" style="padding:5px 8px;text-align:center">
+            <div class="config-label">风速/风向</div>
+            <div class="config-value" style="font-size:13px" id="platWind">2.4m/s · 东南风</div>
+          </div>
+        </div>
+        <div class="chart-area" style="min-height:80px;flex:1"><canvas id="popupChartCanvas" style="width:100%;height:100%"></canvas></div>
+        <div class="platform-footer" style="margin-top:4px;gap:8px;font-size:8px">
+          <span>📶 4G 信号: -68 dBm</span><span>🔋 电池: 12.8V 87%</span><span>🚨 告警: 未触发</span><span>🎯 校准: 已归零</span>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:6px">
+          <button class="popup-action-btn" style="padding:7px 20px;font-size:12px" onclick="showAlertConfig()">⚙️ 告警阈值设置</button>
+          <button class="popup-action-btn" style="padding:7px 20px;font-size:12px;background:linear-gradient(135deg,#f59e0b,#ef4444)" onclick="completeComputerStep()">✓ 调试完成 · 开始监测</button>
+        </div>
+      </div>`;
+  }
+
+  monitorScreen.innerHTML = html;
+  computerPopup.classList.add('show');
+  document.getElementById('computerMinimizedBar').classList.remove('show');
+
+  if (stepIndex === 6) {
+    setTimeout(startPowerChart, 300);
+  } else if (stepIndex === 7) {
+    setTimeout(startDustChart, 300);
+    startCalibCountdown();
+  }
+}
+
+function hideComputerPopup() {
+  computerPopup.classList.remove('show');
+  monitorScreen.innerHTML = '';
+  document.getElementById('computerMinimizedBar').classList.remove('show');
+  if (popupChartAnim) { cancelAnimationFrame(popupChartAnim); popupChartAnim = null; }
+  if (calibInterval) { clearInterval(calibInterval); calibInterval = null; }
+}
+
+function minimizeComputerPopup() {
+  computerPopup.classList.remove('show');
+  document.getElementById('computerMinimizedBar').classList.add('show');
+}
+
+function restoreComputerPopup() {
+  computerPopup.classList.add('show');
+  document.getElementById('computerMinimizedBar').classList.remove('show');
+}
+
+function skipCalibration() {
+  if (calibInterval) { clearInterval(calibInterval); calibInterval = null; }
+  const timer = document.getElementById('calibTimer');
+  if (timer) { timer.textContent = '00:00:00'; timer.style.color = '#10b981'; }
+}
+
+let powerChartAnim = null;
+function startPowerChart() {
+  const chartCanvas = document.getElementById('popupChartCanvas');
+  if (!chartCanvas) return;
+  const rect = chartCanvas.parentElement.getBoundingClientRect();
+  chartCanvas.width = rect.width;
+  chartCanvas.height = rect.height;
+  const pctx = chartCanvas.getContext('2d');
+  const cw = chartCanvas.width, ch = chartCanvas.height;
+
+  const solarData = [], battData = [];
+  for (let i = 0; i < 60; i++) { solarData.push(16 + Math.random()*4); battData.push(12 + Math.random()*0.8); }
+
+  function draw() {
+    if (!computerPopup.classList.contains('show')) { powerChartAnim = null; return; }
+    pctx.clearRect(0, 0, cw, ch);
+    // Grid
+    pctx.strokeStyle = 'rgba(16,185,129,0.08)'; pctx.lineWidth = 0.5;
+    for (let y = 0; y < ch; y += 25) { pctx.beginPath(); pctx.moveTo(0,y); pctx.lineTo(cw,y); pctx.stroke(); }
+    for (let x = 0; x < cw; x += 40) { pctx.beginPath(); pctx.moveTo(x,0); pctx.lineTo(x,ch); pctx.stroke(); }
+    // Shift data
+    solarData.push(16 + Math.random()*4 + (Math.sin(Date.now()/5000)*2));
+    battData.push(12.5 + Math.random()*0.5);
+    [solarData, battData].forEach(d => { if (d.length > 120) d.shift(); });
+    // Draw solar line
+    pctx.strokeStyle = '#f59e0b'; pctx.lineWidth = 2;
+    pctx.beginPath();
+    solarData.forEach((v, i) => { const x = (i / solarData.length) * cw; const y = ch - ((v - 10) / 15) * ch * 0.8; if (i===0) pctx.moveTo(x,y); else pctx.lineTo(x,y); });
+    pctx.stroke();
+    // Draw battery line
+    pctx.strokeStyle = '#10b981'; pctx.lineWidth = 2;
+    pctx.beginPath();
+    battData.forEach((v, i) => { const x = (i / battData.length) * cw; const y = ch - ((v - 10) / 6) * ch * 0.8; if (i===0) pctx.moveTo(x,y); else pctx.lineTo(x,y); });
+    pctx.stroke();
+    // Labels
+    pctx.fillStyle = '#f59e0b'; pctx.font = '9px sans-serif'; pctx.fillText('太阳能电压(V)', 6, 14);
+    pctx.fillStyle = '#10b981'; pctx.fillText('蓄电池电压(V)', 6, 26);
+
+    const sv = document.getElementById('solarVolt');
+    const bv = document.getElementById('battVolt');
+    if (sv) sv.textContent = solarData[solarData.length-1].toFixed(1) + ' V';
+    if (bv) bv.textContent = battData[battData.length-1].toFixed(1) + ' V';
+
+    powerChartAnim = requestAnimationFrame(draw);
+  }
+  powerChartAnim = requestAnimationFrame(draw);
+}
+
+let dustChartAnim = null;
+function startDustChart() {
+  const chartCanvas = document.getElementById('popupChartCanvas');
+  if (!chartCanvas) return;
+  const rect = chartCanvas.parentElement.getBoundingClientRect();
+  chartCanvas.width = rect.width;
+  chartCanvas.height = rect.height;
+  const pctx = chartCanvas.getContext('2d');
+  const cw = chartCanvas.width, ch = chartCanvas.height;
+
+  const pm25Data = [], pm10Data = [], noiseData = [];
+  for (let i = 0; i < 40; i++) { pm25Data.push(30 + Math.random()*20); pm10Data.push(55 + Math.random()*30); noiseData.push(50 + Math.random()*10); }
+
+  function draw() {
+    if (!computerPopup.classList.contains('show')) { dustChartAnim = null; return; }
+    pctx.clearRect(0, 0, cw, ch);
+    // Grid
+    pctx.strokeStyle = 'rgba(16,185,129,0.08)'; pctx.lineWidth = 0.5;
+    for (let y = 0; y < ch; y += 25) { pctx.beginPath(); pctx.moveTo(0,y); pctx.lineTo(cw,y); pctx.stroke(); }
+    // Threshold lines
+    pctx.strokeStyle = 'rgba(239,68,68,0.3)'; pctx.lineWidth = 1; pctx.setLineDash([4,4]);
+    const pm25ty = ch - (75/200)*ch*0.8, pm10ty = ch - (150/200)*ch*0.8;
+    pctx.beginPath(); pctx.moveTo(0, pm25ty); pctx.lineTo(cw, pm25ty); pctx.stroke();
+    pctx.beginPath(); pctx.moveTo(0, pm10ty); pctx.lineTo(cw, pm10ty); pctx.stroke();
+    pctx.setLineDash([]);
+    // Shift data
+    pm25Data.push(30 + Math.random()*25 + (Math.sin(Date.now()/8000)*10));
+    pm10Data.push(55 + Math.random()*35);
+    noiseData.push(50 + Math.random()*12);
+    [pm25Data, pm10Data, noiseData].forEach(d => { if (d.length > 120) d.shift(); });
+    // Draw lines
+    const datasets = [pm25Data, pm10Data, noiseData];
+    const colors = ['#10b981', '#f59e0b', '#0ea5e9'];
+    datasets.forEach((d, i) => {
+      pctx.strokeStyle = colors[i]; pctx.lineWidth = i===0?2:1.5;
+      pctx.beginPath();
+      d.forEach((v, j) => {
+        const x = (j / d.length) * cw;
+        const y = ch - (v / 200) * ch * 0.8;
+        if (j===0) pctx.moveTo(x,y); else pctx.lineTo(x,y);
+      });
+      pctx.stroke();
+    });
+    // Labels
+    pctx.fillStyle = '#10b981'; pctx.font = '9px sans-serif'; pctx.fillText('PM2.5', 6, 14);
+    pctx.fillStyle = '#f59e0b'; pctx.fillText('PM10', 6, 26);
+    pctx.fillStyle = '#0ea5e9'; pctx.fillText('噪声dB', 6, 38);
+    // Update readings
+    const el1 = document.getElementById('platPM25');
+    const el2 = document.getElementById('platPM10');
+    const el3 = document.getElementById('platNoise');
+    if (el1) el1.textContent = pm25Data[pm25Data.length-1].toFixed(0) + ' μg/m³';
+    if (el2) el2.textContent = pm10Data[pm10Data.length-1].toFixed(0) + ' μg/m³';
+    if (el3) el3.textContent = noiseData[noiseData.length-1].toFixed(1) + ' dB';
+    // Temp/Hum/Wind simulation
+    const tEl = document.getElementById('platTemp');
+    const hEl = document.getElementById('platHum');
+    const wEl = document.getElementById('platWind');
+    if (tEl) tEl.textContent = (25 + Math.random()*5).toFixed(1) + '°C';
+    if (hEl) hEl.textContent = (55 + Math.random()*20).toFixed(1) + '% RH';
+    if (wEl) {
+      const dirs = ['北风','东北风','东风','东南风','南风','西南风','西风','西北风'];
+      wEl.textContent = (1.5+Math.random()*3).toFixed(1) + 'm/s · ' + dirs[Math.floor(Math.random()*dirs.length)];
+    }
+
+    dustChartAnim = requestAnimationFrame(draw);
+  }
+  dustChartAnim = requestAnimationFrame(draw);
+}
+
+function startCalibCountdown() {
+  let secs = 10; // Accelerated for training (real would be 24h)
+  if (calibInterval) clearInterval(calibInterval);
+  const timerEl = document.getElementById('calibTimer');
+  calibInterval = setInterval(() => {
+    secs = Math.max(0, secs - 1);
+    const m = String(Math.floor(secs/60)).padStart(2,'0');
+    const s = String(secs%60).padStart(2,'0');
+    if (timerEl) timerEl.textContent = `00:${m}:${s}`;
+    if (secs <= 0) { clearInterval(calibInterval); calibInterval = null; }
+  }, 1000);
+}
+
+function showAlertConfig() {
+  alert('⚙️ 告警阈值配置（演示）\n\nPM2.5 阈值: 75 μg/m³\nPM10 阈值: 150 μg/m³\n噪声阈值: 70 dB(A)\n\n超标后自动推送告警通知，可联动喷淋系统。');
+}
+
+function completeComputerStep() {
+  const step = STEPS[gameState.currentStep];
+  gameState.totalAttempts++; gameState.correctAttempts++;
+  const penalty = Math.min(gameState.hintsUsed * 10, 30);
+  gameState.score += Math.max(step.score - penalty, 50);
+  gameState.hintsUsed = 0;
+  hideComputerPopup();
+  gameState.currentStep++;
+  if (gameState.currentStep >= STEPS.length) {
+    gameState.completed = true; stopTimer();
+    buildToolbar(); buildStepList(); updateUI(); drawScene();
+    setTimeout(showEndScreen, 1500);
+  } else {
+    buildToolbar(); buildStepList(); updateUI(); drawScene();
+    if (gameState.currentStep === 6 || gameState.currentStep === 7) {
+      setTimeout(() => showComputerPopup(gameState.currentStep), 600);
+    }
+  }
+}
+
+// ============================
+// DRAG & DROP
+// ============================
+let dragData = null;
+let touchDragStep = null;
+
+function onDragStart(e) {
+  const idx = parseInt(e.currentTarget.dataset.stepIndex);
+  if (idx !== gameState.currentStep) { e.preventDefault(); return; }
+  dragData = { stepIndex: idx };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', idx.toString());
+  const step = STEPS[idx];
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  ghost.textContent = step.tool.emoji + ' ' + step.tool.name;
+  ghost.style.top = '-9999px'; ghost.style.left = '-9999px';
+  document.body.appendChild(ghost);
+  requestAnimationFrame(() => { requestAnimationFrame(() => { ghost.remove(); }); });
+}
+function onDragEnd() { dragData = null; }
+
+// Touch support
+canvas.addEventListener('touchstart', (e) => {
+  const touch = e.touches[0];
+  const el = document.elementFromPoint(touch.clientX, touch.clientY);
+  if (el && el.closest('.tool-item') && !el.closest('.tool-item').classList.contains('used') && !el.closest('.tool-item').classList.contains('popup-trigger')) {
+    const item = el.closest('.tool-item');
+    const idx = parseInt(item.dataset.stepIndex);
+    if (idx === gameState.currentStep) {
+      touchDragStep = idx;
+      item.style.opacity = '0.4';
+      e.preventDefault();
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  if (touchDragStep !== null) {
+    const touch = e.changedTouches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+    const x = (touch.clientX - rect.left) * scaleX, y = (touch.clientY - rect.top) * scaleY;
+    const zone = getDropZoneForCurrentStep();
+    handleDropResult(zone && x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h);
+    touchDragStep = null;
+    buildToolbar();
+  }
+});
+
+canvas.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+canvas.addEventListener('dragleave', () => { canvas.style.cursor = 'default'; });
+canvas.addEventListener('drop', (e) => {
+  e.preventDefault(); canvas.style.cursor = 'default';
+  if (!dragData) return;
+  const idx = dragData.stepIndex;
+  if (idx !== gameState.currentStep) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX, y = (e.clientY - rect.top) * scaleY;
+  const zone = getDropZoneForCurrentStep();
+  handleDropResult(zone && x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h);
+});
+
+function handleDropResult(inZone) {
+  gameState.totalAttempts++;
+  if (inZone) {
+    gameState.correctAttempts++;
+    const step = STEPS[gameState.currentStep];
+    const penalty = Math.min(gameState.hintsUsed * 10, 30);
+    gameState.score += Math.max(step.score - penalty, 50);
+    gameState.hintsUsed = 0;
+    showFeedback(true);
+    flashTool(gameState.currentStep, 'correct-flash');
+    gameState.currentStep++;
+    if (gameState.currentStep >= STEPS.length) {
+      gameState.completed = true; stopTimer();
+      buildToolbar(); buildStepList(); updateUI(); drawScene();
+      setTimeout(showEndScreen, 1500);
+    } else {
+      buildToolbar(); buildStepList(); updateUI(); drawScene();
+    }
+  } else {
+    showFeedback(false);
+    flashTool(gameState.currentStep, 'wrong-flash');
+    gameState.score = Math.max(0, gameState.score - 20);
+    updateUI();
+  }
+  dragData = null;
+}
+
+function flashTool(stepIndex, className) {
+  toolbar.querySelectorAll('.tool-item').forEach(item => {
+    if (parseInt(item.dataset.stepIndex) === stepIndex) {
+      item.classList.add(className);
+      setTimeout(() => item.classList.remove(className), 600);
+    }
+  });
+}
+
+// ============================
+// DROP ZONES
+// ============================
+function getDropZoneForCurrentStep() {
+  const s = getScene();
+  const step = gameState.currentStep;
+  if (step >= STEPS.length) return null;
+  switch (step) {
+    case 0: return { x: s.cx - 120, y: s.groundY - 60, w: 240, h: 70 };  // Parts checklist - near foundation area
+    case 1: return { x: s.cx - 140, y: s.groundY - 100, w: 280, h: 110 };  // Site selection - pole area
+    case 2: return { x: s.foundX - 20, y: s.foundY - s.poleH - 10, w: s.foundW + 40, h: s.poleH + s.foundH + 20 };  // Pole + foundation
+    case 3: return { x: s.poleX - 30, y: s.poleTopY, w: s.poleW + 60, h: s.poleH * 0.75 };  // Sensors on pole
+    case 4: return { x: s.poleX - 40, y: s.sensorBoxY - 10, w: s.poleW + 80, h: 60 };  // Waterproof box
+    case 5: return { x: s.poleX - 10, y: s.sensorBoxY + 30, w: s.poleW + 50, h: s.groundY - s.sensorBoxY - 20 };  // Cabling
+    case 6: return null; // Computer popup
+    case 7: return null; // Computer popup
+    default: return null;
+  }
+}
+
+// ============================
+// DRAWING FUNCTIONS
+// ============================
+function roundRect(ctx2, x, y, w, h, r) {
+  ctx2.beginPath();
+  ctx2.moveTo(x+r, y);
+  ctx2.arcTo(x+w, y, x+w, y+h, r);
+  ctx2.arcTo(x+w, y+h, x, y+h, r);
+  ctx2.arcTo(x, y+h, x, y, r);
+  ctx2.arcTo(x, y, x+w, y, r);
+  ctx2.closePath();
+}
+
+function drawBackground(cw, ch) {
+  const grad = ctx.createLinearGradient(0, 0, 0, ch);
+  grad.addColorStop(0, '#0a1e36'); grad.addColorStop(0.5, '#0c1929'); grad.addColorStop(1, '#0f2847');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, cw, ch);
+  ctx.strokeStyle = 'rgba(16,185,129,0.04)'; ctx.lineWidth = 1;
+  for (let x = 0; x < cw; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,ch); ctx.stroke(); }
+  for (let y = 0; y < ch; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cw,y); ctx.stroke(); }
+}
+
+function drawGround(cw, ch, s) {
+  const grad = ctx.createLinearGradient(0, s.groundY, 0, ch);
+  grad.addColorStop(0, '#4a5a3a'); grad.addColorStop(1, '#3a4a2a');
+  ctx.fillStyle = grad; ctx.fillRect(0, s.groundY, cw, ch - s.groundY);
+  ctx.strokeStyle = '#6a8a5a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, s.groundY); ctx.lineTo(cw, s.groundY); ctx.stroke();
+  // Grass dots
+  if (groundDots.length === 0) {
+    for (let i = 0; i < 40; i++) {
+      groundDots.push({ x: Math.random()*cw, y: s.groundY+10+Math.random()*(ch-s.groundY-20), r: 1+Math.random()*2 });
+    }
+  }
+  ctx.fillStyle = 'rgba(100,140,80,0.3)';
+  groundDots.forEach(dot => { ctx.beginPath(); ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI*2); ctx.fill(); });
+}
+
+function drawFoundation(s) {
+  // Concrete foundation
+  const fg = ctx.createLinearGradient(s.foundX, 0, s.foundX+s.foundW, 0);
+  fg.addColorStop(0, '#6a6a5a'); fg.addColorStop(0.5, '#8a8a7a'); fg.addColorStop(1, '#6a6a5a');
+  ctx.fillStyle = fg;
+  roundRect(ctx, s.foundX, s.foundY, s.foundW, s.foundH, 3); ctx.fill();
+  ctx.strokeStyle = '#9a9a8a'; ctx.lineWidth = 1;
+  roundRect(ctx, s.foundX, s.foundY, s.foundW, s.foundH, 3); ctx.stroke();
+  // Bolts
+  [s.foundX+10, s.foundX+s.foundW-10].forEach(bx => {
+    ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(bx, s.foundY+s.foundH/2, 3, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#777'; ctx.lineWidth = 0.5; ctx.stroke();
+  });
+}
+
+function drawPole(s, showSensors) {
+  // Pole shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  roundRect(ctx, s.poleX+3, s.poleBottomY, s.poleW, -s.poleH, 2); ctx.fill();
+
+  // Pole body
+  const pg = ctx.createLinearGradient(s.poleX, 0, s.poleX+s.poleW, 0);
+  pg.addColorStop(0, '#4a4a4a'); pg.addColorStop(0.3, '#7a7a7a'); pg.addColorStop(0.7, '#8a8a8a'); pg.addColorStop(1, '#5a5a5a');
+  ctx.fillStyle = pg;
+  roundRect(ctx, s.poleX, s.poleTopY, s.poleW, s.poleH, 2); ctx.fill();
+  ctx.strokeStyle = '#999'; ctx.lineWidth = 0.5;
+  roundRect(ctx, s.poleX, s.poleTopY, s.poleW, s.poleH, 2); ctx.stroke();
+
+  // Pole joints (every ~1m)
+  for (let j = 1; j < 4; j++) {
+    const jY = s.poleTopY + (s.poleH / 4) * j;
+    ctx.strokeStyle = 'rgba(200,200,200,0.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(s.poleX-2, jY); ctx.lineTo(s.poleX+s.poleW+2, jY); ctx.stroke();
+  }
+
+  // Height scale markers
+  ctx.fillStyle = 'rgba(16,185,129,0.6)'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'left';
+  [0.22, 0.5, 0.78].forEach((ratio, i) => {
+    const my = s.poleTopY + s.poleH * ratio;
+    ctx.strokeStyle = 'rgba(16,185,129,0.3)'; ctx.lineWidth = 0.5; ctx.setLineDash([2,2]);
+    ctx.beginPath(); ctx.moveTo(s.poleX+s.poleW+2, my); ctx.lineTo(s.poleX+s.poleW+12, my); ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  // 3.5m label at top
+  ctx.fillStyle = 'rgba(16,185,129,0.8)'; ctx.font = 'bold 9px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('3.5m', s.poleX + s.poleW + 6, s.poleTopY + 12);
+  ctx.fillText('↑', s.poleX + s.poleW + 10, s.poleTopY + 22);
+}
+
+function drawWindSensor(s) {
+  // Wind speed/direction sensor at top of pole
+  const wX = s.poleX - 8, wY = s.sensorTopY;
+  // Mounting bracket
+  ctx.fillStyle = '#6b7280';
+  roundRect(ctx, s.poleX-4, wY-2, s.poleW+8, 8, 2); ctx.fill();
+  ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 0.5;
+  roundRect(ctx, s.poleX-4, wY-2, s.poleW+8, 8, 2); ctx.stroke();
+  // Sensor body
+  ctx.fillStyle = '#d1d5db';
+  roundRect(ctx, wX, wY, s.poleW+16, 16, 3); ctx.fill();
+  ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1;
+  roundRect(ctx, wX, wY, s.poleW+16, 16, 3); ctx.stroke();
+  // Wind cups
+  const cx2 = s.poleX + s.poleW/2, cy = wY + 8;
+  [0, 120, 240].forEach(angle => {
+    const rad = angle * Math.PI / 180;
+    const cupX = cx2 + Math.cos(rad) * 10;
+    const cupY = cy + Math.sin(rad) * 6;
+    ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.arc(cupX, cupY, 4, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 0.5; ctx.stroke();
+  });
+  // Center
+  ctx.fillStyle = '#374151'; ctx.beginPath(); ctx.arc(cx2, cy, 2, 0, Math.PI*2); ctx.fill();
+  // North pointer
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx2, wY-8); ctx.lineTo(cx2, wY); ctx.stroke();
+  ctx.fillStyle = '#ef4444'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('N↑', cx2, wY-10);
+  // Label
+  ctx.fillStyle = '#d1d5db'; ctx.font = '9px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('风速风向仪', wX - 2, wY + 34);
+}
+
+function drawPMSampler(s) {
+  // PM2.5/PM10 sampling head
+  const pmX = s.poleX - 10, pmY = s.sensorMidY;
+  // Mounting arm
+  ctx.fillStyle = '#6b7280';
+  roundRect(ctx, s.poleX-6, pmY-2, s.poleW+12, 8, 2); ctx.fill();
+  // Sampling head body
+  ctx.fillStyle = '#1e3a5f';
+  roundRect(ctx, pmX, pmY, s.poleW+20, 20, 4); ctx.fill();
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 1;
+  roundRect(ctx, pmX, pmY, s.poleW+20, 20, 4); ctx.stroke();
+  // Sampling inlet (horizontal, facing outward)
+  ctx.fillStyle = '#0ea5e9';
+  roundRect(ctx, pmX - 6, pmY + 6, 6, 8, 2); ctx.fill();
+  // Label
+  ctx.fillStyle = '#0ea5e9'; ctx.font = 'bold 8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('PM2.5/PM10', s.poleX + s.poleW/2, pmY + 34);
+  ctx.fillText('采样头', s.poleX + s.poleW/2, pmY + 44);
+  // Prevention: rain shield
+  ctx.fillStyle = 'rgba(14,165,233,0.15)';
+  roundRect(ctx, pmX - 2, pmY - 4, s.poleW+24, 4, 2); ctx.fill();
+}
+
+function drawNoiseSensor(s) {
+  // Noise sensor (same level as PM sampler)
+  const nX = s.poleX + s.poleW + 22;
+  const nY = s.sensorMidY + 2;
+  // Microphone capsule
+  ctx.fillStyle = '#374151';
+  ctx.beginPath(); ctx.arc(nX, nY+8, 7, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 0.5; ctx.stroke();
+  // Sound waves
+  ctx.strokeStyle = 'rgba(245,158,11,0.4)'; ctx.lineWidth = 1;
+  [10, 14, 18].forEach(r => {
+    ctx.beginPath(); ctx.arc(nX, nY+8, r, -0.5, 0.5); ctx.stroke();
+  });
+  // Label
+  ctx.fillStyle = '#f59e0b'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('噪声传感器', nX, nY + 26);
+}
+
+function drawTempHumidity(s) {
+  // Temp/Humidity sensor (below box)
+  const thX = s.poleX - 8, thY = s.sensorTempY;
+  // Shield (white, to avoid sun)
+  ctx.fillStyle = '#f0f0f0';
+  roundRect(ctx, thX, thY, s.poleW+16, 14, 3); ctx.fill();
+  ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 0.5;
+  roundRect(ctx, thX, thY, s.poleW+16, 14, 3); ctx.stroke();
+  // Vent holes
+  for (let v = 0; v < 3; v++) {
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.beginPath(); ctx.arc(thX + 5 + v*6, thY + 7, 1.5, 0, Math.PI*2); ctx.fill();
+  }
+  // Label
+  ctx.fillStyle = '#ef4444'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('温湿度', s.poleX + s.poleW/2, thY + 24);
+}
+
+function drawWaterproofBox(s) {
+  // Waterproof box on pole (contains host, 4G, power)
+  const bX = s.poleX - 28, bY = s.sensorBoxY, bW = 56, bH = 38;
+  // Box shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  roundRect(ctx, bX+3, bY+3, bW, bH, 4); ctx.fill();
+  // Box body
+  const bg = ctx.createLinearGradient(bX, 0, bX+bW, 0);
+  bg.addColorStop(0, '#3a5a7a'); bg.addColorStop(0.5, '#4a6a8a'); bg.addColorStop(1, '#3a5a7a');
+  ctx.fillStyle = bg;
+  roundRect(ctx, bX, bY, bW, bH, 4); ctx.fill();
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 1.5;
+  roundRect(ctx, bX, bY, bW, bH, 4); ctx.stroke();
+  // Door detail
+  ctx.strokeStyle = 'rgba(14,165,233,0.3)'; ctx.lineWidth = 0.5;
+  roundRect(ctx, bX+4, bY+4, bW-8, bH-8, 2); ctx.stroke();
+  // Lock
+  ctx.fillStyle = '#d1d5db';
+  roundRect(ctx, bX + bW/2 - 2, bY + bH/2 - 3, 4, 6, 1); ctx.fill();
+  // Labels
+  ctx.fillStyle = '#0ea5e9'; ctx.font = 'bold 8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('扬尘主机', bX + bW/2, bY + 16);
+  ctx.fillText('4G · 供电', bX + bW/2, bY + 28);
+  // Antenna
+  ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(bX + bW/2, bY); ctx.lineTo(bX + bW/2, bY - 14); ctx.stroke();
+  ctx.fillStyle = '#0ea5e9';
+  ctx.beginPath(); ctx.arc(bX + bW/2, bY - 14, 3, 0, Math.PI*2); ctx.fill();
+}
+
+function drawSolarPanel(s) {
+  // Solar panel mounted on pole (right side, above box)
+  const spX = s.solarX, spY = s.solarY;
+  const spW = 34, spH = 18;
+  // Tilt mount
+  ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(s.poleX + s.poleW, spY + spH/2); ctx.lineTo(spX, spY + spH/2); ctx.stroke();
+  // Panel body
+  ctx.fillStyle = '#1e3a5f';
+  roundRect(ctx, spX, spY, spW, spH, 2); ctx.fill();
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1;
+  roundRect(ctx, spX, spY, spW, spH, 2); ctx.stroke();
+  // Grid lines
+  ctx.strokeStyle = 'rgba(245,158,11,0.3)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(spX + spW/2, spY); ctx.lineTo(spX + spW/2, spY + spH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(spX, spY + spH/2); ctx.lineTo(spX + spW, spY + spH/2); ctx.stroke();
+  // Sun
+  ctx.fillStyle = '#f59e0b'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('☀️', spX + spW/2, spY - 6);
+  // Cable to box
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.setLineDash([3,2]);
+  ctx.beginPath(); ctx.moveTo(spX, spY + spH); ctx.lineTo(spX, s.sensorBoxY + 38); ctx.lineTo(s.poleX - 28 + 56, s.sensorBoxY + 19); ctx.stroke();
+  ctx.setLineDash([]);
+  // Label
+  ctx.fillStyle = '#f59e0b'; ctx.font = '8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('太阳能 · 朝南45°', spX + spW/2, spY + spH + 14);
+}
+
+function drawCableRoutes(s) {
+  // PE conduit along pole
+  ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(s.poleX + s.poleW + 2, s.sensorTopY);
+  ctx.lineTo(s.poleX + s.poleW + 2, s.sensorTempY + 20);
+  ctx.stroke();
+  // Conduit shadow
+  ctx.strokeStyle = 'rgba(245,158,11,0.2)'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(s.poleX + s.poleW + 4, s.sensorTopY);
+  ctx.lineTo(s.poleX + s.poleW + 4, s.sensorTempY + 20);
+  ctx.stroke();
+  // PE pipe label
+  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 8px "Noto Sans SC"'; ctx.textAlign = 'left';
+  ctx.fillText('PE管保护', s.poleX + s.poleW + 8, s.sensorTopY + 20);
+  // Waterproof joints
+  ctx.strokeStyle = 'rgba(245,158,11,0.6)'; ctx.lineWidth = 1;
+  [s.sensorTopY+10, s.sensorMidY+10, s.sensorBoxY+19, s.sensorTempY+10].forEach(jy => {
+    ctx.beginPath(); ctx.moveTo(s.poleX + s.poleW, jy-2); ctx.lineTo(s.poleX + s.poleW+4, jy-2); ctx.lineTo(s.poleX + s.poleW+4, jy+2); ctx.lineTo(s.poleX + s.poleW, jy+2); ctx.closePath(); ctx.stroke();
+  });
+}
+
+function drawGrounding(s) {
+  // Grounding rod
+  const gX = s.groundRodX, gY = s.groundRodY;
+  ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(gX, gY); ctx.lineTo(gX, gY + 22); ctx.stroke();
+  // Buried (dashed)
+  ctx.setLineDash([3,3]); ctx.strokeStyle = '#f59e0b';
+  ctx.beginPath(); ctx.moveTo(gX, gY+22); ctx.lineTo(gX, gY+32); ctx.stroke();
+  ctx.setLineDash([]);
+  // Connection to pole
+  ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gX, gY); ctx.lineTo(gX, gY-8); ctx.lineTo(s.poleX, gY-8); ctx.lineTo(s.poleX, s.groundY); ctx.stroke();
+  // Ground symbol
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gX-6, gY+22); ctx.lineTo(gX+6, gY+22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gX-4, gY+25); ctx.lineTo(gX+4, gY+25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gX-2, gY+28); ctx.lineTo(gX+2, gY+28); ctx.stroke();
+  // Label
+  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 8px "Noto Sans SC"'; ctx.textAlign = 'center';
+  ctx.fillText('⚡ 接地极', gX, gY + 38);
+  ctx.fillText('≥1.5m', gX, gY + 48);
+}
+
+function drawScene() {
+  if (!gameState) return;
+  const s = getScene();
+  const cw = canvas.width, ch = canvas.height;
+
+  drawBackground(cw, ch);
+  drawGround(cw, ch, s);
+
+  // Draw completed elements progressively
+  const step = gameState.currentStep;
+
+  // Steps 0-1: show foundation area
+  if (step >= 0) {
+    drawFoundation(s);
+  }
+  // Step 2+: pole
+  if (step >= 2) {
+    drawPole(s, step >= 3);
+  }
+  // Step 3+: sensors
+  if (step >= 3) {
+    drawWindSensor(s);
+    drawPMSampler(s);
+    drawNoiseSensor(s);
+  }
+  if (step >= 3) {
+    drawTempHumidity(s);
+  }
+  // Step 4+: waterproof box
+  if (step >= 4) {
+    drawWaterproofBox(s);
+  }
+  // Step 5+: cabling + solar
+  if (step >= 5) {
+    drawCableRoutes(s);
+    drawSolarPanel(s);
+    drawGrounding(s);
+  }
+  // Step 6+: power monitoring (computer popup handles this)
+  // Step 7+: calibration (computer popup)
+
+  // Info labels at each step
+  if (step < STEPS.length) {
+    ctx.fillStyle = 'rgba(16,185,129,0.1)';
+    roundRect(ctx, 10, 10, 340, 32, 6); ctx.fill();
+    ctx.strokeStyle = 'rgba(16,185,129,0.2)'; ctx.lineWidth = 1;
+    roundRect(ctx, 10, 10, 340, 32, 6); ctx.stroke();
+    ctx.fillStyle = '#10b981'; ctx.font = 'bold 11px "Noto Sans SC"'; ctx.textAlign = 'left';
+    ctx.fillText(`步骤 ${step+1}/${STEPS.length}：${STEPS[step].title}`, 20, 30);
+  }
+
+  // Pole completed glow
+  if (step >= 5) {
+    ctx.strokeStyle = 'rgba(16,185,129,0.08)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(s.poleX + s.poleW/2, s.poleTopY); ctx.lineTo(s.poleX + s.poleW/2, s.groundY); ctx.stroke();
+  }
+
+  animFrame = requestAnimationFrame(() => {});
+}
+
+function startAnimation() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  drawScene();
+}
+
+// ============================
+// END SCREEN
+// ============================
+function showEndScreen() {
+  const body = document.getElementById('endPopupBody');
+  const elapsed = gameState.elapsedSeconds;
+  const mins = Math.floor(elapsed / 60), secs = elapsed % 60;
+  const timeStr = String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0');
+  const accuracy = gameState.totalAttempts > 0 ? Math.round(gameState.correctAttempts / gameState.totalAttempts * 100) : 0;
+
+  let grade, stars, gradeColor;
+  if (gameState.score >= 900) { grade = 'S'; stars = '⭐⭐⭐⭐⭐'; gradeColor = '#10b981'; }
+  else if (gameState.score >= 750) { grade = 'A'; stars = '⭐⭐⭐⭐'; gradeColor = '#0ea5e9'; }
+  else if (gameState.score >= 600) { grade = 'B'; stars = '⭐⭐⭐'; gradeColor = '#f59e0b'; }
+  else if (gameState.score >= 400) { grade = 'C'; stars = '⭐⭐'; gradeColor = '#ef4444'; }
+  else { grade = 'D'; stars = '⭐'; gradeColor = '#6b7280'; }
+
+  body.innerHTML = `
+    <div class="end-icon">🌫️</div>
+    <div class="end-title">扬尘监测系统安装完成！</div>
+    <div class="end-subtitle">所有设备安装完毕，系统正常运行中</div>
+    <div class="end-grade" style="color:${gradeColor}">${grade}</div>
+    <div class="end-grade-label">评级</div>
+    <div class="end-stars">${stars}</div>
+    <div class="end-stats">
+      <div class="end-stat-card">
+        <div class="end-stat-value">${gameState.score}</div>
+        <div class="end-stat-label">总分</div>
+      </div>
+      <div class="end-stat-card">
+        <div class="end-stat-value">${timeStr}</div>
+        <div class="end-stat-label">用时</div>
+      </div>
+      <div class="end-stat-card">
+        <div class="end-stat-value">${accuracy}%</div>
+        <div class="end-stat-label">准确率</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="closeEndPopup(); restartGame();">🔄 重新实训</button>
+  `;
+  document.getElementById('endPopup').classList.add('show');
+}
+
+function minimizeEndPopup() {
+  document.getElementById('endPopup').classList.remove('show');
+  document.getElementById('endMinimizedBar').style.display = 'block';
+}
+function restoreEndPopup() {
+  document.getElementById('endPopup').classList.add('show');
+  document.getElementById('endMinimizedBar').style.display = 'none';
+}
+function closeEndPopup() {
+  document.getElementById('endPopup').classList.remove('show');
+  document.getElementById('endMinimizedBar').style.display = 'none';
+}
+
+// ============================
+// INIT
+// ============================
+resizeCanvas();
+</script>
+</body>
+</html>
